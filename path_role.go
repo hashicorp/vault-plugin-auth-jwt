@@ -195,6 +195,8 @@ user was actively authenticated.`,
 	}
 
 	tokenutil.AddTokenFields(p.Fields)
+	// Keep the SDK's alias metadata feature outside this plugin's role API for 1.21.
+	delete(p.Fields, "alias_metadata")
 	return p
 }
 
@@ -336,6 +338,7 @@ func (b *jwtAuthBackend) pathRoleRead(ctx context.Context, req *logical.Request,
 	}
 
 	role.PopulateTokenData(d)
+	delete(d, "alias_metadata")
 
 	if len(role.Policies) > 0 {
 		d["policies"] = d["token_policies"]
@@ -410,6 +413,7 @@ func (b *jwtAuthBackend) pathRoleCreateUpdate(ctx context.Context, req *logical.
 	if err := role.ParseTokenFields(req, data); err != nil {
 		return logical.ErrorResponse(err.Error()), logical.ErrInvalidRequest
 	}
+	role.AliasMetadata = nil
 
 	// Handle upgrade cases
 	{

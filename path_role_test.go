@@ -40,6 +40,46 @@ func getBackend(t *testing.T) (logical.Backend, logical.Storage) {
 	return b, config.StorageView
 }
 
+func TestPath_CreateIgnoresAliasMetadata(t *testing.T) {
+	b, storage := getBackend(t)
+	ctx := context.Background()
+
+	resp, err := b.HandleRequest(ctx, &logical.Request{
+		Operation: logical.CreateOperation,
+		Path:      "role/test",
+		Storage:   storage,
+		Data: map[string]interface{}{
+			"role_type":      "jwt",
+			"user_claim":     "sub",
+			"bound_subject":  "test",
+			"alias_metadata": map[string]string{"role": "other"},
+		},
+	})
+	if err != nil || (resp != nil && resp.IsError()) {
+		t.Fatalf("create role: err=%v resp=%#v", err, resp)
+	}
+
+	role, err := b.(*jwtAuthBackend).role(ctx, storage, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if role.AliasMetadata != nil {
+		t.Fatalf("unexpected alias metadata: %#v", role.AliasMetadata)
+	}
+
+	resp, err = b.HandleRequest(ctx, &logical.Request{
+		Operation: logical.ReadOperation,
+		Path:      "role/test",
+		Storage:   storage,
+	})
+	if err != nil || resp == nil || resp.IsError() {
+		t.Fatalf("read role: err=%v resp=%#v", err, resp)
+	}
+	if _, ok := resp.Data["alias_metadata"]; ok {
+		t.Fatal("alias_metadata unexpectedly exposed in role response")
+	}
+}
+
 func TestPath_Create(t *testing.T) {
 	t.Run("happy path", func(t *testing.T) {
 		b, storage := getBackend(t)
