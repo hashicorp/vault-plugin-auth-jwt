@@ -34,6 +34,9 @@ IMPROVEMENTS:
    * google.golang.org/api v0.275.0 => v0.279.0
    * golang.org/x/crypto v0.50.0 => v0.56.0 (resolves GO-2026-6354, GO-2026-6355)
 
+BUG FIXES:
+* Writing to `config` with only a subset of fields no longer resets the omitted fields to empty.
+
 ## v0.26.2
 ### May 7, 2026
 
