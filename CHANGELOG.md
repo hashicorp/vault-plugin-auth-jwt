@@ -1,3 +1,11 @@
+## v0.25.2
+### December 5, 2026
+
+* Prepare for new tag 0.25.2 (#428)
+* VAULT-52879: Backport go-jose v3 to v4 migration (#420) to 1.21.x (#427)
+* updated dependencies (#396)
+* Backport #381 to 1.21.x : Add kid-based cache for multi-JWKS authentication (#389)
+
 ## v0.27.3
 
 ## What's Changed
