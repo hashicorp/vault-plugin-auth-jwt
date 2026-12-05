@@ -1,3 +1,13 @@
+## v0.23.4
+### December 5, 2026
+
+* Fix dep vulns (#429)
+* VAULT-52879: Backport go-jose v3 to v4 migration (#420) to 1.19.x (#426)
+* updated dependencies (#399)
+* Backport #381 to 1.19.x : Add kid-based cache for multi-JWKS authentication (#387)
+* allow optional access token to be used to fetch additional groups (#329) (#341)
+* [Vault 1.19] update to go 1.23.8 and deps (#333)
+
 ## v0.27.3
 
 ## What's Changed
