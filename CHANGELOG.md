@@ -1,3 +1,10 @@
+## v0.27.4
+### December 4, 2026
+
+* VAULT-52879: chore: automated Go/dependency update via vault-plugin-release (#424)
+* VAULT-51873: cli: support custom binary names in help (#423)
+* [CHANGELOG] Prepare for v0.27.3 release (#422)
+
 ## v0.27.3
 
 ## What's Changed
