@@ -225,24 +225,6 @@ func (b *jwtAuthBackend) pathConfigRead(ctx context.Context, req *logical.Reques
 }
 
 func (b *jwtAuthBackend) pathConfigWrite(ctx context.Context, req *logical.Request, d *framework.FieldData) (*logical.Response, error) {
-	config := &jwtConfig{
-		OIDCDiscoveryURL:                  d.Get("oidc_discovery_url").(string),
-		OIDCDiscoveryCAPEM:                d.Get("oidc_discovery_ca_pem").(string),
-		OIDCClientID:                      d.Get("oidc_client_id").(string),
-		OIDCClientSecret:                  d.Get("oidc_client_secret").(string),
-		OIDCResponseMode:                  d.Get("oidc_response_mode").(string),
-		OIDCResponseTypes:                 d.Get("oidc_response_types").([]string),
-		JWKSURL:                           d.Get("jwks_url").(string),
-		JWKSPairs:                         d.Get("jwks_pairs").([]interface{}),
-		JWKSCAPEM:                         d.Get("jwks_ca_pem").(string),
-		DefaultRole:                       d.Get("default_role").(string),
-		JWTValidationPubKeys:              d.Get("jwt_validation_pubkeys").([]string),
-		JWTSupportedAlgs:                  d.Get("jwt_supported_algs").([]string),
-		BoundIssuer:                       d.Get("bound_issuer").(string),
-		ProviderConfig:                    d.Get("provider_config").(map[string]interface{}),
-		UnsupportedCriticalCertExtensions: d.Get("unsupported_critical_cert_extensions").([]string),
-	}
-
 	// Check if the config already exists, to determine if this is a create or
 	// an update, since req.Operation is always 'update' in this handler, and
 	// there's no existence check defined.
@@ -250,6 +232,32 @@ func (b *jwtAuthBackend) pathConfigWrite(ctx context.Context, req *logical.Reque
 	if err != nil {
 		return nil, err
 	}
+
+	// Write-only fields like oidc_client_secret can't be re-supplied by callers,
+	// so start from the stored config and overlay only the fields in the request.
+	config := &jwtConfig{}
+	isNew := existingConfig == nil
+	if !isNew {
+		*config = *existingConfig
+		config.ParsedJWTPubKeys = nil
+	}
+
+	setIfPresent(d, isNew, "oidc_discovery_url", &config.OIDCDiscoveryURL)
+	setIfPresent(d, isNew, "oidc_discovery_ca_pem", &config.OIDCDiscoveryCAPEM)
+	setIfPresent(d, isNew, "oidc_client_id", &config.OIDCClientID)
+	setIfPresent(d, isNew, "oidc_client_secret", &config.OIDCClientSecret)
+	setIfPresent(d, isNew, "oidc_response_mode", &config.OIDCResponseMode)
+	setIfPresent(d, isNew, "oidc_response_types", &config.OIDCResponseTypes)
+	setIfPresent(d, isNew, "jwks_url", &config.JWKSURL)
+	setIfPresent(d, isNew, "jwks_pairs", &config.JWKSPairs)
+	setIfPresent(d, isNew, "jwks_ca_pem", &config.JWKSCAPEM)
+	setIfPresent(d, isNew, "default_role", &config.DefaultRole)
+	setIfPresent(d, isNew, "jwt_validation_pubkeys", &config.JWTValidationPubKeys)
+	setIfPresent(d, isNew, "jwt_supported_algs", &config.JWTSupportedAlgs)
+	setIfPresent(d, isNew, "bound_issuer", &config.BoundIssuer)
+	setIfPresent(d, isNew, "provider_config", &config.ProviderConfig)
+	setIfPresent(d, isNew, "unsupported_critical_cert_extensions", &config.UnsupportedCriticalCertExtensions)
+
 	if nsInState, ok := d.GetOk("namespace_in_state"); ok {
 		config.NamespaceInState = nsInState.(bool)
 	} else if existingConfig == nil {
@@ -398,6 +406,14 @@ func (b *jwtAuthBackend) pathConfigWrite(ctx context.Context, req *logical.Reque
 	}
 
 	return nil, nil
+}
+
+// setIfPresent sets *target from the request when the key was supplied, or always
+// for a new config so schema defaults apply.
+func setIfPresent[T any](d *framework.FieldData, isNew bool, key string, target *T) {
+	if _, ok := d.Raw[key]; ok || isNew {
+		*target = d.Get(key).(T)
+	}
 }
 
 func (b *jwtAuthBackend) createProvider(config *jwtConfig) (*oidc.Provider, error) {
